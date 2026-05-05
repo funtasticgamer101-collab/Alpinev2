@@ -1,0 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-bg-main: #020617;
+  --color-card-bg: #0f172a;
+  --color-accent-pintlar: #fbbf24;
+  --color-accent-montana: #6366f1;
+  --color-border-main: #1e293b;
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-main text-text-main font-sans;
+  }
+}
+
+.bento-card {
+  @apply bg-slate-900/50 border border-border-main rounded-3xl p-6 shadow-2xl shadow-black/20 flex flex-col backdrop-blur-sm;
+}
+
+.mono-text {
+  @apply font-mono text-[11px] tracking-tight text-text-muted;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+}

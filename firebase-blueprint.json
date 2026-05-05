@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Business",
+      "description": "Represents one of the managed businesses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["creative", "retail"] },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "name", "type"]
+    },
+    "Post": {
+      "title": "Social Media Post",
+      "description": "A scheduled or generated social media post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "content": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published"] },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "platforms": { "type": "array", "items": { "type": "string" } },
+        "imageUrl": { "type": "string" },
+        "aiPrompt": { "type": "string" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "content", "status", "authorId"]
+    },
+    "Transaction": {
+      "title": "Financial Transaction",
+      "description": "Revenue or expense record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "description": { "type": "string" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["businessId", "amount", "type", "date", "authorId"]
+    },
+    "InventoryItem": {
+      "title": "Inventory Item",
+      "description": "Stocks for retail businesses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minThreshold": { "type": "number" }
+      },
+      "required": ["businessId", "name", "quantity"]
+    },
+    "Task": {
+      "title": "Business Task",
+      "description": "Operational task for a business.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"] },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["businessId", "title", "status", "authorId"]
+    }
+  },
+  "firestore": {
+    "/businesses/{businessId}": {
+      "schema": "Business",
+      "description": "Configuration and metadata for each business."
+    },
+    "/posts/{postId}": {
+      "schema": "Post",
+      "description": "Marketing and social media content."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Financial ledger entries."
+    },
+    "/inventory/{itemId}": {
+      "schema": "InventoryItem",
+      "description": "Stock levels for coffee/retail."
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Business operations tasks."
+    }
+  }
+}

@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.authorId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Business Rules
+    function isValidBusiness(data) {
+      return data.keys().hasAll(['id', 'name', 'type']) 
+             && data.id is string && data.id.size() <= 100
+             && data.name is string && data.name.size() <= 200
+             && data.type in ['creative', 'retail'];
+    }
+
+    match /businesses/{businessId} {
+      allow read: if isSignedIn(); // In this manager, users can see managed businesses
+      allow create: if isSignedIn() && isValidBusiness(request.resource.data);
+      allow update: if isSignedIn() && isValidBusiness(request.resource.data);
+    }
+
+    // Common Post Rules
+    function isValidPost(data) {
+      return data.keys().hasAll(['businessId', 'content', 'status', 'authorId'])
+             && data.businessId is string
+             && data.content is string && data.content.size() <= 10000
+             && data.status in ['draft', 'scheduled', 'published']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow read: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidPost(request.resource.data);
+      allow update: if isOwner(resource.data) && isValidPost(request.resource.data);
+      allow delete: if isOwner(resource.data);
+    }
+
+    // Financial Rules
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['businessId', 'amount', 'type', 'date', 'authorId'])
+             && data.amount is number
+             && data.type in ['income', 'expense']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTransaction(request.resource.data);
+      allow update: if isOwner(resource.data) && isValidTransaction(request.resource.data);
+      allow delete: if isOwner(resource.data);
+    }
+
+    // Inventory Rules
+    function isValidInventory(data) {
+      return data.keys().hasAll(['businessId', 'name', 'quantity'])
+             && data.name is string && data.name.size() <= 200
+             && data.quantity is number;
+    }
+
+    match /inventory/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidInventory(request.resource.data);
+    }
+
+    // Tasks Rules
+    function isValidTask(data) {
+      return data.keys().hasAll(['businessId', 'title', 'status', 'authorId'])
+             && data.title is string && data.title.size() <= 500
+             && data.status in ['todo', 'in_progress', 'done']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTask(request.resource.data);
+      allow update: if isOwner(resource.data) && isValidTask(request.resource.data);
+      allow delete: if isOwner(resource.data);
+    }
+  }
+}

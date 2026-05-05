@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.authorId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Business Rules
+    function isValidBusiness(data) {
+      return data.keys().hasAll(['id', 'name', 'type']) 
+             && data.id is string && data.id.size() <= 100
+             && data.name is string && data.name.size() <= 200
+             && data.type in ['creative', 'retail'];
+    }
+
+    match /businesses/{businessId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidBusiness(incoming());
+      allow update: if isSignedIn() && isValidBusiness(incoming());
+    }
+
+    // Social Media Posts
+    function isValidPost(data) {
+      return data.keys().hasAll(['businessId', 'content', 'status', 'authorId'])
+             && data.businessId is string
+             && data.content is string && data.content.size() <= 10000
+             && data.status in ['draft', 'scheduled', 'published']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidPost(incoming());
+      allow update: if isOwner(existing()) && isValidPost(incoming())
+                    && incoming().authorId == existing().authorId;
+      allow delete: if isOwner(existing());
+    }
+
+    // Financial Transactions
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['businessId', 'amount', 'type', 'date', 'authorId'])
+             && data.amount is number
+             && data.type in ['income', 'expense']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /transactions/{transactionId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTransaction(incoming());
+      allow update: if isOwner(existing()) && isValidTransaction(incoming())
+                    && incoming().authorId == existing().authorId;
+      allow delete: if isOwner(existing());
+    }
+
+    // Inventory
+    function isValidInventory(data) {
+      return data.keys().hasAll(['businessId', 'name', 'quantity'])
+             && data.name is string && data.name.size() <= 200
+             && data.quantity is number;
+    }
+
+    match /inventory/{itemId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidInventory(incoming());
+      allow update: if isSignedIn() && isValidInventory(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    // Tasks
+    function isValidTask(data) {
+      return data.keys().hasAll(['businessId', 'title', 'status', 'authorId'])
+             && data.title is string && data.title.size() <= 500
+             && data.status in ['todo', 'in_progress', 'done']
+             && data.authorId == request.auth.uid;
+    }
+
+    match /tasks/{taskId} {
+      allow list: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTask(incoming());
+      allow update: if isOwner(existing()) && isValidTask(incoming())
+                    && incoming().authorId == existing().authorId;
+      allow delete: if isOwner(existing());
+    }
+  }
+}
